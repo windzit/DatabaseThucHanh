@@ -4,7 +4,6 @@ import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
 import session from 'express-session';
 import helmet from 'helmet';
-import fs from 'node:fs';
 import { getDb, getDbDir } from './db/connection';
 import { seedDatabase } from './db/seed';
 import { errorHandler } from './middleware/error.middleware';
@@ -18,19 +17,28 @@ const PORT = Number(process.env.PORT ?? 4000);
 const CORS_ORIGIN = process.env.CORS_ORIGIN ?? 'http://localhost:5173';
 const SESSION_SECRET =
   process.env.SESSION_SECRET ?? 'novatrust-local-dev-session-secret-2026';
+let databaseInitialized = false;
 
-export function bootstrapDatabase(): void {
+function bootstrapDatabase(): void {
+  if (databaseInitialized) {
+    return;
+  }
+
   getDb();
   seedDatabase();
+  databaseInitialized = true;
 }
 
-export function createApp(): express.Express {
+function createApp(): express.Express {
   const app = express();
   const dbDir = getDbDir();
-  fs.mkdirSync(dbDir, { recursive: true });
 
   const SQLiteStore = connectSqlite3(session);
 
+  app.use((_req, _res, next) => {
+    bootstrapDatabase();
+    next();
+  });
   app.use(helmet());
   app.use(
     cors({
@@ -94,10 +102,13 @@ export function createApp(): express.Express {
   return app;
 }
 
+const app = createApp();
+
 if (require.main === module) {
   bootstrapDatabase();
-  const app = createApp();
   app.listen(PORT, () => {
     console.log(`[NovaTrust Backend] Ready at http://localhost:${PORT}`);
   });
 }
+
+export = app;

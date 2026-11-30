@@ -144,3 +144,15 @@ Menu sẽ tự nhận diện trang bạn đang mở (`/`, `/login`, `/transactio
 npm run typecheck
 npm run build
 ```
+
+## 8. Deploy trên Vercel (services)
+
+Repository khai báo hai Vercel services trong `vercel.json`: `backend` nhận các
+request `/api/*`, còn `frontend` nhận các đường dẫn còn lại. Frontend tiếp tục
+gọi API bằng các URL cùng origin `/api/...`, nên không cần service binding.
+
+Backend hiện dùng SQLite cho cả dữ liệu ứng dụng và session. Filesystem của
+Vercel Functions không phải nơi lưu trữ dữ liệu bền vững; cấu hình `DB_DIR`
+trỏ tới `/tmp` chỉ phù hợp để thử nghiệm vì dữ liệu có thể mất và không được
+chia sẻ giữa các instances. Trước khi dùng deployment như ứng dụng thật, cần
+chọn một kho dữ liệu bền vững dùng được từ Vercel.
